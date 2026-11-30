@@ -102,8 +102,10 @@
       // requests and avoids first copying the entire 25 MB file into memory.
       pdfDoc = await window.pdfjsLib.getDocument({
         url: pdfUrl,
-        disableRange: false,
-        disableStream: false,
+        // GitHub Pages can serve partial byte ranges differently across caches.
+        // Force one complete PDF download so PDF.js parses the whole file.
+        disableRange: true,
+        disableStream: true,
         withCredentials: false
       }).promise;
       totalEl.textContent = String(pdfDoc.numPages);
