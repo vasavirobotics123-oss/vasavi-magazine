@@ -1,6 +1,6 @@
-// Keep magazine.pdf in the repository root beside index.html.
+// The uploaded magazine PDF is stored in the repository root.
 window.MAGAZINE_CONFIG = {
-  pdfUrl: "./magazine.pdf",
+  pdfUrl: "./magzine.pdf.pdf",
   schoolName: "Vasavi Public School",
   magazineTitle: "Reflections 2026–27"
 };
