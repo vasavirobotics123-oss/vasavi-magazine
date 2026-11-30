@@ -1,0 +1,173 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const intro = $("intro");
+  const reader = $("reader");
+  const flipbookEl = $("flipbook");
+  const loading = $("loading");
+  const errorBox = $("error");
+  const currentEl = $("pageCurrent");
+  const totalEl = $("pageTotal");
+  let pdfDoc = null;
+  let pageFlip = null;
+  let rendering = new Map();
+  let opened = false;
+
+  const pdfUrl = window.MAGAZINE_CONFIG?.pdfUrl || "./magazine.pdf";
+  const workerUrl = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  function showError(message) {
+    loading.classList.add("hidden");
+    errorBox.textContent = message;
+    errorBox.classList.remove("hidden");
+  }
+
+  function makePetals() {
+    const layer = $("petals");
+    for (let i = 0; i < 26; i++) {
+      const p = document.createElement("span");
+      p.className = "petal";
+      p.style.left = (Math.random() * 100) + "%";
+      p.style.animationDelay = (Math.random() * .9) + "s";
+      p.style.animationDuration = (2 + Math.random() * 1.5) + "s";
+      layer.appendChild(p);
+    }
+  }
+
+  function startOpening() {
+    if (opened) return;
+    opened = true;
+    $("openNow").disabled = true;
+    intro.classList.add("cutting");
+    makePetals();
+    window.setTimeout(() => intro.classList.add("opening"), 1200);
+    window.setTimeout(() => {
+      intro.classList.add("hidden");
+      reader.classList.remove("hidden");
+      loadMagazine();
+    }, 2250);
+  }
+
+  async function renderPage(pageNumber, canvas) {
+    if (!pdfDoc || rendering.has(pageNumber)) return rendering.get(pageNumber);
+    const task = (async () => {
+      const page = await pdfDoc.getPage(pageNumber);
+      const parent = canvas.parentElement;
+      const width = parent.clientWidth || 600;
+      const height = parent.clientHeight || 780;
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(width / base.width, height / base.height);
+      const viewport = page.getViewport({ scale: scale * (window.devicePixelRatio || 1) });
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+      const context = canvas.getContext("2d", { alpha: false });
+      await page.render({ canvasContext: context, viewport }).promise;
+      page.cleanup();
+    })().finally(() => rendering.delete(pageNumber));
+    rendering.set(pageNumber, task);
+    return task;
+  }
+
+  async function renderNearby(index) {
+    const spread = window.matchMedia("(max-width: 650px)").matches ? 1 : 2;
+    const first = Math.max(1, index * spread + 1);
+    const last = Math.min(pdfDoc.numPages, first + spread + 2);
+    const jobs = [];
+    for (let n = first; n <= last; n++) {
+      const canvas = document.querySelector('canvas[data-page="' + n + '"]');
+      if (canvas && canvas.dataset.rendered !== "yes") {
+        canvas.dataset.rendered = "yes";
+        jobs.push(renderPage(n, canvas).catch(() => { canvas.dataset.rendered = "no"; }));
+      }
+    }
+    await Promise.all(jobs);
+  }
+
+  function updateControls(pageIndex) {
+    const spread = window.matchMedia("(max-width: 650px)").matches ? 1 : 2;
+    const shown = Math.min(pdfDoc.numPages, pageIndex * spread + 1);
+    currentEl.textContent = String(shown);
+    totalEl.textContent = String(pdfDoc.numPages);
+    $("prevBtn").disabled = pageIndex <= 0;
+    $("nextBtn").disabled = (pageIndex + 1) * spread >= pdfDoc.numPages;
+  }
+
+  async function loadMagazine() {
+    try {
+      if (!window.pdfjsLib) throw new Error("The PDF reader library did not load. Refresh the page and try again.");
+      if (!window.St) throw new Error("The page-turn library did not load. Refresh the page and try again.");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+      const response = await fetch(pdfUrl);
+      if (!response.ok) throw new Error('Could not find "' + pdfUrl + '". Upload your magazine PDF to the repository root and name it magazine.pdf.');
+      const data = await response.arrayBuffer();
+      pdfDoc = await window.pdfjsLib.getDocument({ data }).promise;
+      totalEl.textContent = String(pdfDoc.numPages);
+
+      const mobile = window.matchMedia("(max-width: 650px)").matches;
+      const pageWidth = mobile ? 420 : 520;
+      const pageHeight = Math.round(pageWidth * 11 / 8.5);
+      flipbookEl.style.height = Math.min(window.innerHeight * .72, pageHeight) + "px";
+      for (let n = 1; n <= pdfDoc.numPages; n++) {
+        const page = document.createElement("div");
+        page.className = "page";
+        page.dataset.density = "soft";
+        const canvas = document.createElement("canvas");
+        canvas.dataset.page = String(n);
+        page.appendChild(canvas);
+        flipbookEl.appendChild(page);
+      }
+
+      pageFlip = new window.St.PageFlip(flipbookEl, {
+        width: pageWidth,
+        height: pageHeight,
+        size: "stretch",
+        minWidth: 280,
+        maxWidth: 650,
+        minHeight: 360,
+        maxHeight: 850,
+        maxShadowOpacity: 0.35,
+        showCover: true,
+        mobileScrollSupport: false,
+        usePortrait: mobile,
+        drawShadow: true,
+        flippingTime: 850,
+        startPage: 0
+      });
+      pageFlip.loadFromHTML(flipbookEl.querySelectorAll(".page"));
+      pageFlip.on("flip", (event) => {
+        updateControls(event.data);
+        renderNearby(event.data);
+      });
+      loading.classList.add("hidden");
+      updateControls(0);
+      await renderNearby(0);
+    } catch (err) {
+      showError(err?.message || "The magazine could not be loaded.");
+    }
+  }
+
+  $("openNow").addEventListener("click", startOpening);
+  $("nextBtn").addEventListener("click", () => pageFlip?.flipNext());
+  $("prevBtn").addEventListener("click", () => pageFlip?.flipPrev());
+  $("homeBtn").addEventListener("click", () => {
+    reader.classList.add("hidden");
+    intro.classList.remove("hidden", "cutting", "opening");
+    $("openNow").disabled = false;
+    opened = false;
+  });
+  $("fullscreenBtn").addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) await reader.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (_) {}
+  });
+  document.addEventListener("keydown", (event) => {
+    if (reader.classList.contains("hidden")) return;
+    if (event.key === "ArrowRight") pageFlip?.flipNext();
+    if (event.key === "ArrowLeft") pageFlip?.flipPrev();
+  });
+  window.addEventListener("resize", () => {
+    if (pageFlip && pdfDoc) renderNearby(pageFlip.getCurrentPageIndex());
+  });
+})();
