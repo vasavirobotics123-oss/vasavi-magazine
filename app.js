@@ -98,10 +98,14 @@
       if (!window.pdfjsLib) throw new Error("The PDF reader library did not load. Refresh the page and try again.");
       if (!window.St) throw new Error("The page-turn library did not load. Refresh the page and try again.");
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-      const response = await fetch(pdfUrl);
-      if (!response.ok) throw new Error('Could not find "' + pdfUrl + '". Upload your magazine PDF to the repository root and name it magazine.pdf.');
-      const data = await response.arrayBuffer();
-      pdfDoc = await window.pdfjsLib.getDocument({ data }).promise;
+      // Let PDF.js load the PDF directly by URL. This supports HTTP range
+      // requests and avoids first copying the entire 25 MB file into memory.
+      pdfDoc = await window.pdfjsLib.getDocument({
+        url: pdfUrl,
+        disableRange: false,
+        disableStream: false,
+        withCredentials: false
+      }).promise;
       totalEl.textContent = String(pdfDoc.numPages);
 
       const mobile = window.matchMedia("(max-width: 650px)").matches;
