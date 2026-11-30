@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07152f">
+  <meta name="description" content="Reflections 2026–27 — Vasavi Public School digital magazine">
+  <title>Reflections 2026–27 | Vasavi Public School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js" defer></script>
+  <script src="./config.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="intro" class="intro" aria-label="Magazine opening">
+      <div class="intro-glow"></div>
+      <div class="book-stage">
+        <div class="book" id="introBook">
+          <div class="book-pages"></div>
+          <div class="book-cover">
+            <div class="cover-border"></div>
+            <div class="cover-copy">
+              <span class="cover-school">VASAVI PUBLIC SCHOOL</span>
+              <span class="cover-rule"></span>
+              <span class="cover-title">REFLECTIONS</span>
+              <span class="cover-year">2026–27</span>
+              <span class="cover-subtitle">A JOURNEY THROUGH OUR YEAR</span>
+            </div>
+          </div>
+        </div>
+        <div class="ribbon ribbon-vertical" id="ribbonV"></div>
+        <div class="ribbon ribbon-horizontal" id="ribbonH"></div>
+        <div class="ribbon-bow" id="ribbonBow"><i></i><i></i><b></b></div>
+        <div class="scissors" id="scissors" aria-hidden="true">✂</div>
+      </div>
+      <p class="intro-caption" id="introCaption">A year of ideas, achievements and memories</p>
+      <button id="openNow" class="open-now" type="button">Open the magazine <span>↗</span></button>
+      <div class="petals" id="petals" aria-hidden="true"></div>
+    </section>
+
+    <section id="reader" class="reader hidden" aria-label="Digital magazine reader">
+      <header class="reader-header">
+        <div class="brand">
+          <span class="brand-mark">V</span>
+          <div><strong>VASAVI PUBLIC SCHOOL</strong><small>REFLECTIONS 2026–27</small></div>
+        </div>
+        <div class="header-actions">
+          <button id="homeBtn" class="icon-btn" title="Home" aria-label="Home">⌂</button>
+          <button id="fullscreenBtn" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+        </div>
+      </header>
+      <div class="reader-main">
+        <div id="loading" class="loading"><span class="loader"></span><p>Preparing your magazine…</p></div>
+        <div id="error" class="error hidden" role="alert"></div>
+        <div id="flipbook" class="flipbook" aria-label="Magazine pages"></div>
+      </div>
+      <footer class="reader-footer">
+        <button id="prevBtn" class="nav-btn" type="button" aria-label="Previous page">← <span>Previous</span></button>
+        <div class="page-status"><span id="pageCurrent">1</span><span class="status-divider">/</span><span id="pageTotal">108</span></div>
+        <button id="nextBtn" class="nav-btn" type="button"><span>Next</span> →</button>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>
