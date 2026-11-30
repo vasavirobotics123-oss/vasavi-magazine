@@ -98,15 +98,33 @@
       if (!window.pdfjsLib) throw new Error("The PDF reader library did not load. Refresh the page and try again.");
       if (!window.St) throw new Error("The page-turn library did not load. Refresh the page and try again.");
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-      // Let PDF.js load the PDF directly by URL. This supports HTTP range
-      // requests and avoids first copying the entire 25 MB file into memory.
+      // Fetch the file ourselves and verify that the browser received PDF bytes.
+      const response = await fetch(pdfUrl, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("PDF download failed: HTTP " + response.status + " " + response.statusText);
+      }
+
+      const contentType = response.headers.get("content-type") || "unknown";
+      const buffer = await response.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const signature = new TextDecoder("ascii").decode(bytes.slice(0, 5));
+
+      if (signature !== "%PDF-") {
+        const preview = new TextDecoder("utf-8").decode(bytes.slice(0, 100));
+        throw new Error(
+          "The website did not send PDF data. Received " + contentType +
+          " (" + bytes.length + " bytes). First characters: " + preview
+        );
+      }
+
+      if (bytes.length < 1000) {
+        throw new Error("The downloaded PDF is unexpectedly small (" + bytes.length + " bytes).");
+      }
+
+      // Give PDF.js the exact binary bytes received from GitHub Pages.
       pdfDoc = await window.pdfjsLib.getDocument({
-        url: pdfUrl,
-        // GitHub Pages can serve partial byte ranges differently across caches.
-        // Force one complete PDF download so PDF.js parses the whole file.
-        disableRange: true,
-        disableStream: true,
-        withCredentials: false
+        data: bytes,
+        isEvalSupported: false
       }).promise;
       totalEl.textContent = String(pdfDoc.numPages);
 
