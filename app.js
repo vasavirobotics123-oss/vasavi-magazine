@@ -12,7 +12,7 @@
   let rendering = new Map();
   let opened = false;
 
-  const pdfUrl = window.MAGAZINE_CONFIG?.pdfUrl || "./magazine.pdf";
+  const pdfUrl = window.MAGAZINE_CONFIG?.pdfUrl || "./magzine.pdf.pdf";
   const workerUrl = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
   function showError(message) {
