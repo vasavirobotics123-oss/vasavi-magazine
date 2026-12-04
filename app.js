@@ -159,9 +159,11 @@
         startPage: 0
       });
       pageFlip.loadFromHTML(flipbookEl.querySelectorAll(".page"));
-      pageFlip.on("flip", (event) => {
-        updateControls(event.data);
-        renderNearby(event.data);
+      pageFlip.on("flip", () => {
+        // Read the actual page index from the PageFlip instance, not the event payload.
+        const index = pageFlip.getCurrentPageIndex();
+        updateControls(index);
+        renderNearby(index);
       });
       loading.classList.add("hidden");
       updateControls(0);
@@ -172,11 +174,23 @@
   }
 
   $("openNow").addEventListener("click", startOpening);
-  $("nextBtn").addEventListener("click", () => {
-    if (pageFlip && pdfDoc && pageFlip.getCurrentPageIndex() < pdfDoc.numPages - 1) pageFlip.flipNext();
+  $("nextBtn").addEventListener("click", (event) => {
+    event.preventDefault();
+    if (pageFlip && pdfDoc && pageFlip.getCurrentPageIndex() < pdfDoc.numPages - 1) {
+      pageFlip.turnToNextPage();
+      const index = pageFlip.getCurrentPageIndex();
+      updateControls(index);
+      renderNearby(index);
+    }
   });
-  $("prevBtn").addEventListener("click", () => {
-    if (pageFlip && pageFlip.getCurrentPageIndex() > 0) pageFlip.flipPrev();
+  $("prevBtn").addEventListener("click", (event) => {
+    event.preventDefault();
+    if (pageFlip && pageFlip.getCurrentPageIndex() > 0) {
+      pageFlip.turnToPrevPage();
+      const index = pageFlip.getCurrentPageIndex();
+      updateControls(index);
+      renderNearby(index);
+    }
   });
   $("homeBtn").addEventListener("click", () => {
     reader.classList.add("hidden");
