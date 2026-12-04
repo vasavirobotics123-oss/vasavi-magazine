@@ -70,9 +70,9 @@
   }
 
   async function renderNearby(index) {
-    const spread = window.matchMedia("(max-width: 650px)").matches ? 1 : 2;
-    const first = Math.max(1, index * spread + 1);
-    const last = Math.min(pdfDoc.numPages, first + spread + 2);
+    const isMobile = window.matchMedia("(max-width: 650px)").matches;
+    const first = Math.max(1, index + 1);
+    const last = Math.min(pdfDoc.numPages, first + (isMobile ? 3 : 4));
     const jobs = [];
     for (let n = first; n <= last; n++) {
       const canvas = document.querySelector('canvas[data-page="' + n + '"]');
@@ -85,14 +85,14 @@
   }
 
   function updateControls(pageIndex) {
-    const spread = window.matchMedia("(max-width: 650px)").matches ? 1 : 2;
-    const shown = Math.min(pdfDoc.numPages, pageIndex * spread + 1);
-    currentEl.textContent = String(shown);
+    if (!pdfDoc) return;
+    // PageFlip reports a zero-based page index. Display that page as a one-based PDF page number.
+    const shownPage = Math.min(pdfDoc.numPages, pageIndex + 1);
+    currentEl.textContent = String(shownPage);
     totalEl.textContent = String(pdfDoc.numPages);
     $("prevBtn").disabled = pageIndex <= 0;
-    $("nextBtn").disabled = (pageIndex + 1) * spread >= pdfDoc.numPages;
+    $("nextBtn").disabled = pageIndex >= pdfDoc.numPages - 1;
   }
-
   async function loadMagazine() {
     try {
       if (!window.pdfjsLib) throw new Error("The PDF reader library did not load. Refresh the page and try again.");
@@ -172,8 +172,12 @@
   }
 
   $("openNow").addEventListener("click", startOpening);
-  $("nextBtn").addEventListener("click", () => pageFlip?.flipNext());
-  $("prevBtn").addEventListener("click", () => pageFlip?.flipPrev());
+  $("nextBtn").addEventListener("click", () => {
+    if (pageFlip && pdfDoc && pageFlip.getCurrentPageIndex() < pdfDoc.numPages - 1) pageFlip.flipNext();
+  });
+  $("prevBtn").addEventListener("click", () => {
+    if (pageFlip && pageFlip.getCurrentPageIndex() > 0) pageFlip.flipPrev();
+  });
   $("homeBtn").addEventListener("click", () => {
     reader.classList.add("hidden");
     intro.classList.remove("hidden", "cutting", "opening");
