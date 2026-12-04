@@ -159,9 +159,9 @@
         startPage: 0
       });
       pageFlip.loadFromHTML(flipbookEl.querySelectorAll(".page"));
-      pageFlip.on("flip", () => {
-        // Read the actual page index from the PageFlip instance, not the event payload.
-        const index = pageFlip.getCurrentPageIndex();
+      pageFlip.on("flip", (event) => {
+        // The flip event reports the first visible page's zero-based index.
+        const index = Number.isInteger(event.data) ? event.data : pageFlip.getCurrentPageIndex();
         updateControls(index);
         renderNearby(index);
       });
@@ -177,19 +177,13 @@
   $("nextBtn").addEventListener("click", (event) => {
     event.preventDefault();
     if (pageFlip && pdfDoc && pageFlip.getCurrentPageIndex() < pdfDoc.numPages - 1) {
-      pageFlip.turnToNextPage();
-      const index = pageFlip.getCurrentPageIndex();
-      updateControls(index);
-      renderNearby(index);
+      pageFlip.flipNext();
     }
   });
   $("prevBtn").addEventListener("click", (event) => {
     event.preventDefault();
     if (pageFlip && pageFlip.getCurrentPageIndex() > 0) {
-      pageFlip.turnToPrevPage();
-      const index = pageFlip.getCurrentPageIndex();
-      updateControls(index);
-      renderNearby(index);
+      pageFlip.flipPrev();
     }
   });
   $("homeBtn").addEventListener("click", () => {
