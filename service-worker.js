@@ -39,7 +39,12 @@ self.addEventListener("fetch", (event) => {
     if (cached) return cached;
     try {
       const response = await fetch(request);
-      const externalAsset = /cdnjs\\.cloudflare\\.com|cdn\\.jsdelivr\\.net|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/.test(url.hostname);
+      const externalAsset = [
+        "cdnjs.cloudflare.com",
+        "cdn.jsdelivr.net",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com"
+      ].includes(url.hostname);
       if (response && (response.ok || response.type === "opaque") && (sameOrigin || externalAsset)) {
         event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
       }
